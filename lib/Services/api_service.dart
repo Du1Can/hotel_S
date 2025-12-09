@@ -2,16 +2,207 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../Models/products.dart';
 import '../Models/movement.dart';
-import 'package:uuid/uuid.dart';
+import 'auth_service.dart';
 
 class ApiService {
-  // TODO: Reemplazar con tu API Gateway URL cuando configures AWS
-  static const String baseUrl = 'https://your-api-gateway-url.amazonaws.com/prod';
+  // URL de API Gateway
+  static const String baseUrl = 'https://0eoh8ybjn0.execute-api.us-east-1.amazonaws.com/prod';
 
-  final uuid = const Uuid();
+  static const bool useMockData = false;
 
-  // Por ahora usaremos datos mock locales
-  // Cuando configures AWS, estas funciones harán peticiones HTTP reales
+  final AuthService _authService = AuthService();
+
+  // Obtener headers con token de autenticación
+  Future<Map<String, String>> _getHeaders() async {
+    final headers = {'Content-Type': 'application/json'};
+    /*
+    if (!useMockData) {
+      final token = await _authService.getAccessToken();
+      if (token != null) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    */
+    return headers;
+  }
+
+  // ============ PRODUCTOS ============
+
+  // Buscar producto por código de barras
+  Future<Product?> getProductByBarcode(String barcode) async {
+    if (useMockData) return _mockGetProductByBarcode(barcode);
+
+    try {
+      final headers = await _getHeaders();
+      final response = await http.get(
+        Uri.parse('$baseUrl/products/$barcode'),
+        headers: headers,
+      );
+
+      if (response.statusCode == 404) return null;
+      if (response.statusCode == 200) {
+        return Product.fromJson(json.decode(response.body));
+      }
+
+      throw Exception('Error: ${response.statusCode}');
+    } catch (e) {
+      print('Error getting product: $e');
+      rethrow;
+    }
+  }
+
+  // Crear nuevo producto
+  Future<Product> createProduct(Product product) async {
+    if (useMockData) return _mockCreateProduct(product);
+
+    try {
+      final headers = await _getHeaders();
+      final response = await http.post(
+        Uri.parse('$baseUrl/products'),
+        headers: headers,
+        body: json.encode(product.toJson()),
+      );
+
+      if (response.statusCode == 201) {
+        return Product.fromJson(json.decode(response.body));
+      }
+
+      throw Exception('Error: ${response.statusCode}');
+    } catch (e) {
+      print('Error creating product: $e');
+      rethrow;
+    }
+  }
+
+  // Obtener todos los productos
+  Future<List<Product>> getAllProducts() async {
+    if (useMockData) return _mockGetAllProducts();
+
+    try {
+      final headers = await _getHeaders();
+      final response = await http.get(
+        Uri.parse('$baseUrl/products'),
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((item) => Product.fromJson(item)).toList();
+      }
+
+      throw Exception('Error: ${response.statusCode}');
+    } catch (e) {
+      print('Error getting products: $e');
+      rethrow;
+    }
+  }
+
+  // Obtener productos con stock bajo
+  Future<List<Product>> getLowStockProducts() async {
+    if (useMockData) return _mockGetLowStockProducts();
+
+    try {
+      final allProducts = await getAllProducts();
+      return allProducts.where((p) => p.isLowStock).toList();
+    } catch (e) {
+      print('Error getting low stock products: $e');
+      rethrow;
+    }
+  }
+
+  // ============ MOVIMIENTOS ============
+
+  // Registrar entrada o salida
+  Future<Movement> registerMovement({
+    required String productId,
+    required String productName,
+    required String type,
+    required int quantity,
+    required String userId,
+  }) async {
+    if (useMockData) {
+      return _mockRegisterMovement(
+        productId: productId,
+        productName: productName,
+        type: type,
+        quantity: quantity,
+        userId: userId,
+      );
+    }
+
+    try {
+      final headers = await _getHeaders();
+      final response = await http.post(
+        Uri.parse('$baseUrl/movements'),
+        headers: headers,
+        body: json.encode({
+          'productId': productId,
+          'productName': productName,
+          'type': type,
+          'quantity': quantity,
+          'userId': userId,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        return Movement.fromJson(json.decode(response.body));
+      }
+
+      throw Exception('Error: ${response.statusCode}');
+    } catch (e) {
+      print('Error registering movement: $e');
+      rethrow;
+    }
+  }
+
+  // Obtener últimos movimientos
+  Future<List<Movement>> getRecentMovements({int limit = 10}) async {
+    if (useMockData) return _mockGetRecentMovements(limit: limit);
+
+    try {
+      final headers = await _getHeaders();
+      final response = await http.get(
+        Uri.parse('$baseUrl/movements?limit=$limit'),
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((item) => Movement.fromJson(item)).toList();
+      }
+
+      throw Exception('Error: ${response.statusCode}');
+    } catch (e) {
+      print('Error getting movements: $e');
+      rethrow;
+    }
+  }
+
+  // ============ DASHBOARD STATS ============
+
+  Future<Map<String, dynamic>> getDashboardStats() async {
+    if (useMockData) return _mockGetDashboardStats();
+
+    try {
+      final headers = await _getHeaders();
+      final response = await http.get(
+        Uri.parse('$baseUrl/stats'),
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      }
+
+      throw Exception('Error: ${response.statusCode}');
+    } catch (e) {
+      print('Error getting dashboard stats: $e');
+      rethrow;
+    }
+  }
+
+  // ============ MOCK DATA (para desarrollo) ============
+
   final List<Product> _mockProducts = [];
   final List<Movement> _mockMovements = [];
 
@@ -20,7 +211,6 @@ class ApiService {
   }
 
   void _initializeMockData() {
-    // Datos de ejemplo
     _mockProducts.addAll([
       Product(
         productId: '7501234567890',
@@ -66,7 +256,7 @@ class ApiService {
 
     _mockMovements.addAll([
       Movement(
-        movementId: uuid.v4(),
+        movementId: '1',
         productId: '7501234567890',
         productName: 'Toallas de baño',
         type: 'SALIDA',
@@ -75,7 +265,7 @@ class ApiService {
         userId: 'user123',
       ),
       Movement(
-        movementId: uuid.v4(),
+        movementId: '2',
         productId: '7501234567891',
         productName: 'Jabones artesanales',
         type: 'ENTRADA',
@@ -84,7 +274,7 @@ class ApiService {
         userId: 'user123',
       ),
       Movement(
-        movementId: uuid.v4(),
+        movementId: '3',
         productId: '7501234567893',
         productName: 'Sábanas queen',
         type: 'SALIDA',
@@ -95,18 +285,7 @@ class ApiService {
     ]);
   }
 
-  // ============ PRODUCTOS ============
-
-  // Buscar producto por código de barras
-  Future<Product?> getProductByBarcode(String barcode) async {
-    // TODO: Cuando tengas AWS configurado:
-    // final response = await http.get(Uri.parse('$baseUrl/products/$barcode'));
-    // if (response.statusCode == 200) {
-    //   return Product.fromJson(json.decode(response.body));
-    // }
-    // return null;
-
-    // Mock:
+  Future<Product?> _mockGetProductByBarcode(String barcode) async {
     await Future.delayed(const Duration(milliseconds: 500));
     try {
       return _mockProducts.firstWhere((p) => p.productId == barcode);
@@ -115,56 +294,33 @@ class ApiService {
     }
   }
 
-  // Crear nuevo producto
-  Future<Product> createProduct(Product product) async {
-    // TODO: Cuando tengas AWS:
-    // final response = await http.post(
-    //   Uri.parse('$baseUrl/products'),
-    //   headers: {'Content-Type': 'application/json'},
-    //   body: json.encode(product.toJson()),
-    // );
-    // return Product.fromJson(json.decode(response.body));
-
-    // Mock:
+  Future<Product> _mockCreateProduct(Product product) async {
     await Future.delayed(const Duration(milliseconds: 500));
     _mockProducts.add(product);
     return product;
   }
 
-  // Obtener todos los productos
-  Future<List<Product>> getAllProducts() async {
+  Future<List<Product>> _mockGetAllProducts() async {
     await Future.delayed(const Duration(milliseconds: 300));
     return List.from(_mockProducts);
   }
 
-  // Obtener productos con stock bajo
-  Future<List<Product>> getLowStockProducts() async {
+  Future<List<Product>> _mockGetLowStockProducts() async {
     await Future.delayed(const Duration(milliseconds: 300));
     return _mockProducts.where((p) => p.isLowStock).toList();
   }
 
-  // ============ MOVIMIENTOS ============
-
-  // Registrar entrada o salida
-  Future<Movement> registerMovement({
+  Future<Movement> _mockRegisterMovement({
     required String productId,
     required String productName,
     required String type,
     required int quantity,
     required String userId,
   }) async {
-    // TODO: Cuando tengas AWS:
-    // final response = await http.post(
-    //   Uri.parse('$baseUrl/movements'),
-    //   headers: {'Content-Type': 'application/json'},
-    //   body: json.encode({...}),
-    // );
-
-    // Mock:
     await Future.delayed(const Duration(milliseconds: 500));
 
     final movement = Movement(
-      movementId: uuid.v4(),
+      movementId: DateTime.now().millisecondsSinceEpoch.toString(),
       productId: productId,
       productName: productName,
       type: type,
@@ -175,7 +331,6 @@ class ApiService {
 
     _mockMovements.insert(0, movement);
 
-    // Actualizar el stock del producto
     final productIndex = _mockProducts.indexWhere((p) => p.productId == productId);
     if (productIndex != -1) {
       final product = _mockProducts[productIndex];
@@ -189,15 +344,12 @@ class ApiService {
     return movement;
   }
 
-  // Obtener últimos movimientos
-  Future<List<Movement>> getRecentMovements({int limit = 10}) async {
+  Future<List<Movement>> _mockGetRecentMovements({int limit = 10}) async {
     await Future.delayed(const Duration(milliseconds: 300));
     return _mockMovements.take(limit).toList();
   }
 
-  // ============ DASHBOARD STATS ============
-
-  Future<Map<String, dynamic>> getDashboardStats() async {
+  Future<Map<String, dynamic>> _mockGetDashboardStats() async {
     await Future.delayed(const Duration(milliseconds: 300));
 
     final lowStockCount = _mockProducts.where((p) => p.isLowStock).length;

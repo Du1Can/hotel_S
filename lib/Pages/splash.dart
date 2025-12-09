@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hotel_sinahi/utils/themes/theme.dart';
 
+import '../Services/auth_service.dart';
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -17,6 +19,7 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _logoOpacityAnimation;
   late Animation<double> _textAnimation;
   late Animation<double> _securityTextAnimation;
+  final _authService = AuthService();
 
   @override
   void initState() {
@@ -68,22 +71,41 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    // Navegar a la siguiente pantalla después de completar la animación
-    Future.delayed(const Duration(milliseconds: 4000), () async {
-      try {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      } catch (e) {
-        debugPrint('SystemChrome restore error: $e');
-      }
+    // Navegar después de verificar autenticación
+    _checkAuthAndNavigate();
+  }
 
-      if (!mounted) return;
+  Future<void> _checkAuthAndNavigate() async {
+    // Esperar a que termine la animación
+    await Future.delayed(const Duration(milliseconds: 4000));
 
-      try {
+    try {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    } catch (e) {
+      debugPrint('SystemChrome restore error: $e');
+    }
+
+    if (!mounted) return;
+
+    try {
+      Navigator.of(context).pushReplacementNamed('/login');
+      /*// Verificar si hay sesión activa
+      final isLoggedIn = await _authService.isLoggedIn();
+
+      if (isLoggedIn) {
+        // Si hay sesión, ir al dashboard
+        Navigator.of(context).pushReplacementNamed('/dashboard');
+      } else {
+        // Si no hay sesión, ir al login
         Navigator.of(context).pushReplacementNamed('/login');
-      } catch (e, st) {
-        debugPrint('Navigation error from Splash: $e\n$st');
+      }*/
+    } catch (e, st) {
+      debugPrint('Navigation error from Splash: $e\n$st');
+      // En caso de error, ir al login por seguridad
+      if (mounted) {
+        Navigator.of(context).pushReplacementNamed('/login');
       }
-    });
+    }
   }
 
   @override

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_sinahi/utils/themes/theme.dart';
+import '../Services/auth_service.dart';
+import '../Pages/confirm.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -32,21 +34,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
 
-    // TODO: Implementar registro con AWS Cognito
-    // Simulación de registro
-    await Future.delayed(const Duration(seconds: 2));
+    final auth = AuthService();
 
-    if (mounted) {
-      // Mostrar mensaje de éxito
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cuenta creada exitosamente'),
-          backgroundColor: Colors.green,
+    final result = await auth.register(
+      _emailController.text.trim(),
+      _passwordController.text.trim(),
+      _nameController.text.trim(),
+    );
+
+    setState(() => _isLoading = false);
+
+    if (!mounted) return;
+
+    if (result == "NEEDS_CONFIRMATION") {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ConfirmCodeDialog(
+            email: _emailController.text.trim(),
+          ),
         ),
       );
+      return;
+    }
 
-      // Ir al login
-      Navigator.of(context).pop();
+    if (result == "SUCCESS") {
+      Navigator.pop(context); // Registro exitoso
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result!)),
+      );
     }
   }
 
@@ -101,7 +118,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Título
                     Text(
                       'Crear cuenta',
                       style: context.textStyles.headlineMedium?.copyWith(
@@ -109,22 +125,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
+
                     Text(
                       'Completa tus datos para registrarte',
                       style: context.textStyles.bodyMedium?.copyWith(
                         color: AppColors.textSecondary,
                       ),
-                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 32),
 
-                    // Name Field
+                    // Nombre
                     TextFormField(
                       controller: _nameController,
-                      keyboardType: TextInputType.name,
                       decoration: InputDecoration(
                         labelText: 'Nombre completo',
-                        hintText: 'Juan Pérez',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -142,13 +156,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Email Field
+                    // Correo
                     TextFormField(
                       controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
                         labelText: 'Correo electrónico',
-                        hintText: 'tu@email.com',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -166,13 +178,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Password Field
+                    // Contraseña
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         labelText: 'Contraseña',
-                        hintText: '••••••••',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -180,12 +191,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+                                ? Icons.visibility
+                                : Icons.visibility_off,
                           ),
-                          onPressed: () {
-                            setState(() => _obscurePassword = !_obscurePassword);
-                          },
+                          onPressed: () =>
+                              setState(() => _obscurePassword = !_obscurePassword),
                         ),
                       ),
                       validator: (value) {
@@ -206,13 +216,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Confirm Password Field
+                    // Confirmar contraseña
                     TextFormField(
                       controller: _confirmPasswordController,
                       obscureText: _obscureConfirmPassword,
                       decoration: InputDecoration(
                         labelText: 'Confirmar contraseña',
-                        hintText: '••••••••',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -220,12 +229,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscureConfirmPassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+                                ? Icons.visibility
+                                : Icons.visibility_off,
                           ),
-                          onPressed: () {
-                            setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
-                          },
+                          onPressed: () => setState(
+                                  () => _obscureConfirmPassword = !_obscureConfirmPassword),
                         ),
                       ),
                       validator: (value) {
@@ -240,61 +248,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Register Button
+                    // Botón Registrar
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _handleRegister,
                         child: _isLoading
-                            ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
+                            ? const CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
                         )
-                            : const Text(
-                          'Registrarse',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                            : const Text('Registrarse'),
                       ),
                     ),
                     const SizedBox(height: 16),
 
-                    // Password Requirements Info
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.info.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            color: AppColors.info,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'La contraseña debe tener al menos 8 caracteres, una mayúscula y un número',
-                              style: context.textStyles.bodySmall?.copyWith(
-                                color: AppColors.info,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Login Link
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -305,17 +274,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                          },
+                          onPressed: () => Navigator.pop(context),
                           child: Text(
                             'Inicia sesión',
                             style: context.textStyles.bodyMedium?.copyWith(
                               color: AppColors.greenDark,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                        ),
+                        )
                       ],
                     ),
                   ],

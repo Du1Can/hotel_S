@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_sinahi/utils/themes/theme.dart';
+import '../Services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,12 +28,56 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
 
-    // Simular autenticación (TODO: implementar con AWS Cognito)
-    await Future.delayed(const Duration(seconds: 2));
+    final auth = AuthService();
+    final result = await auth.login(
+      _emailController.text.trim(),
+      _passwordController.text.trim(),
+    );
 
-    if (mounted) {
-      Navigator.of(context).pushReplacementNamed('/dashboard');
+    setState(() => _isLoading = false);
+
+    if (result == "SUCCESS") {
+      Navigator.pushReplacementNamed(context, '/dashboard');
+      return;
     }
+
+    if (result!.contains("UserNotConfirmedException")) {
+      _showDialog(
+        title: "Cuenta no confirmada",
+        message: "Revisa tu correo y confirma tu cuenta antes de continuar.",
+      );
+      return;
+    }
+
+    _showDialog(
+      title: "Error de inicio de sesión",
+      message: result,
+    );
+  }
+
+  void _showDialog({required String title, required String message}) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(
+          title,
+          style: context.textStyles.titleMedium?.copyWith(
+            color: AppColors.greenDark,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          message,
+          style: context.textStyles.bodyMedium,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Aceptar"),
+          )
+        ],
+      ),
+    );
   }
 
   @override
@@ -51,9 +96,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withOpacity(0.08),
                     blurRadius: 10,
-                    offset: const Offset(0, 4),
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
@@ -70,20 +115,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: AppColors.greenDark,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.landscape,
-                        color: AppColors.white,
-                        size: 40,
-                      ),
+                      child: const Icon(Icons.landscape,
+                          color: AppColors.white, size: 40),
                     ),
                     const SizedBox(height: 24),
 
                     // Título
                     Text(
                       'Monte Sinahí',
-                      style: context.textStyles.headlineMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
+                      style: context.textStyles.headlineMedium,
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -94,17 +134,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 32),
 
-                    // Email Field
+                    // Email
                     TextFormField(
                       controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: InputDecoration(
-                        labelText: 'Correo electrónico',
-                        hintText: 'tu@email.com',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        prefixIcon: const Icon(Icons.email_outlined),
+                      decoration: const InputDecoration(
+                        labelText: "Correo electrónico",
+                        prefixIcon: Icon(Icons.email_outlined),
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
@@ -118,26 +153,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Password Field
+                    // Password
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'Contraseña',
-                        hintText: '••••••••',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        labelText: "Contraseña",
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () {
-                            setState(() => _obscurePassword = !_obscurePassword);
-                          },
+                          icon: Icon(_obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                          onPressed: () =>
+                              setState(() => _obscurePassword = !_obscurePassword),
                         ),
                       ),
                       validator: (value) {
@@ -145,63 +173,42 @@ class _LoginScreenState extends State<LoginScreen> {
                           return 'Ingresa tu contraseña';
                         }
                         if (value.length < 6) {
-                          return 'Mínimo 6 caracteres';
+                          return 'Min. 6 caracteres';
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 24),
 
-                    // Login Button
+                    // Button
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _handleLogin,
                         child: _isLoading
-                            ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
+                            ? const CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
                         )
-                            : const Text(
-                          'Iniciar sesión',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                            : const Text("Iniciar sesión"),
                       ),
+
                     ),
                     const SizedBox(height: 16),
 
-                    // Register Link
+                    // Registro
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          '¿No tienes cuenta? ',
-                          style: context.textStyles.bodyMedium?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
+                        const Text('¿No tienes cuenta?'),
                         TextButton(
-                          onPressed: () {
-                            Navigator.of(context).pushNamed('/register');
-                          },
-                          child: Text(
-                            'Regístrate',
-                            style: context.textStyles.bodyMedium?.copyWith(
-                              color: AppColors.greenDark,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/register'),
+                          child: const Text('Regístrate'),
+                        )
                       ],
-                    ),
+                    )
                   ],
                 ),
               ),

@@ -140,34 +140,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
               ],
             ),
           ),
-
-          // Test Buttons (solo para desarrollo)
-          Positioned(
-            bottom: 20,
-            left: 0,
-            right: 0,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ElevatedButton(
-                  onPressed: () => _simulateScan(true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF5F7161),
-                  ),
-                  child: const Text('Simular escaneo (Producto existente)'),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () => _simulateScan(false),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF3498DB),
-                  ),
-                  child: const Text('Simular escaneo (Producto nuevo)'),
-                ),
-              ],
-            ),
-          ),
-
           // Loading indicator
           if (_isProcessing)
             Container(
