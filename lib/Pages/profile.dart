@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_sinahi/utils/themes/theme.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  int _helpTapCount = 0;
+
+  @override
   Widget build(BuildContext context) {
-    // TODO: Obtener datos del usuario desde AWS Cognito
     final userName = 'Juan Pérez';
     final userEmail = 'juan.perez@hotelsinahi.com';
     final userRole = 'Administrador';
@@ -28,7 +35,6 @@ class ProfileScreen extends StatelessWidget {
           IconButton(
             icon: Icon(Icons.edit, color: AppColors.greenDark),
             onPressed: () {
-              // TODO: Navegar a editar perfil
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Función disponible próximamente')),
               );
@@ -196,7 +202,7 @@ class ProfileScreen extends StatelessWidget {
                     title: 'Ayuda y soporte',
                     subtitle: '¿Necesitas ayuda?',
                     onTap: () {
-                      // TODO: Ir a ayuda
+                      _handleHelpTap();
                     },
                   ),
                   _ProfileOption(
@@ -238,6 +244,49 @@ class ProfileScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _handleHelpTap() {
+    setState(() {
+      _helpTapCount++;
+    });
+
+    if (_helpTapCount == 10) {
+      _launchYouTube();
+      _helpTapCount = 0;
+    } else if (_helpTapCount >= 7) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${10 - _helpTapCount} toques más...'),
+          duration: const Duration(milliseconds: 500),
+        ),
+      );
+    }
+  }
+
+  Future<void> _launchYouTube() async {
+    final Uri url = Uri.parse('https://www.youtube.com/watch?v=IFF0J5bC04U');
+
+    try {
+      final bool launched = await launchUrl(
+        url,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!launched) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No se pudo abrir YouTube')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    }
   }
 
   void _showLogoutDialog(BuildContext context) {

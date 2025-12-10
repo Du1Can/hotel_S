@@ -17,9 +17,9 @@ class ApiService {
     final headers = {'Content-Type': 'application/json'};
 
     if (!useMockData) {
-      final token = await _authService.getAccessToken();
+      final token = await _authService.getIdToken();  // ✅ Usar ID Token
       if (token != null) {
-        headers['Authorization'] = token;  // Sin "Bearer"
+        headers['Authorization'] = 'Bearer $token';  // ✅ Con Bearer
       }
     }
 
@@ -60,7 +60,7 @@ class ApiService {
 
       // 🔍 DEBUG: Ver el token
       print('🔑 Headers: $headers');
-      final token = await _authService.getAccessToken();
+      final token = await _authService.getIdToken();  // ✅ Usar ID Token
       print('🔑 Token completo: ${token?.substring(0, 100)}...');
 
       final response = await http.post(
@@ -82,6 +82,7 @@ class ApiService {
       rethrow;
     }
   }
+
   // Obtener todos los productos
   Future<List<Product>> getAllProducts() async {
     if (useMockData) return _mockGetAllProducts();
@@ -144,7 +145,7 @@ class ApiService {
         Uri.parse('$baseUrl/movements'),
         headers: headers,
         body: json.encode({
-          'productId': productId,
+          'productID': productId,
           'productName': productName,
           'type': type,
           'quantity': quantity,

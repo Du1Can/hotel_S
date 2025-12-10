@@ -83,8 +83,16 @@ class AuthService {
     }
   }
 
-  // ------- GET ID TOKEN -------
+  // ------- GET ID TOKEN ------- ✅ CORREGIDO
   Future<String?> getIdToken() async {
+    // ✅ Intentar recuperar el usuario si es null
+    if (_currentUser == null) {
+      final email = await _getCurrentUserEmail();
+      if (email != null) {
+        _currentUser = CognitoUser(email, userPool);
+      }
+    }
+
     if (_currentUser == null) return null;
 
     try {
@@ -162,4 +170,3 @@ class AuthService {
     }
   }
 }
-

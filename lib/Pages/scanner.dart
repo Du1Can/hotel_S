@@ -26,6 +26,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     setState(() => _isProcessing = true);
 
+    // ✅ DETENER LA CÁMARA inmediatamente
+    await cameraController.stop();
+
     // Buscar el producto
     final provider = context.read<InventoryProvider>();
     final product = await provider.searchProductByBarcode(barcode);
@@ -34,19 +37,23 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     if (product != null) {
       // Producto existe - ir a pantalla de detalles
-      Navigator.of(context).pushNamed(
+      await Navigator.of(context).pushNamed(
         '/product-detail',
         arguments: product,
       );
     } else {
       // Producto no existe - ir a registro de nuevo producto
-      Navigator.of(context).pushNamed(
+      await Navigator.of(context).pushNamed(
         '/new-product',
         arguments: barcode,
       );
     }
 
-    setState(() => _isProcessing = false);
+    // ✅ REINICIAR LA CÁMARA cuando regrese a esta pantalla
+    if (mounted) {
+      setState(() => _isProcessing = false);
+      await cameraController.start();
+    }
   }
 
   void _simulateScan(bool existingProduct) {

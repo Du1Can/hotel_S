@@ -38,7 +38,7 @@ class Product {
 
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
-      productId: json['productId'] ?? '',
+      productId: json['productID'] ?? json['productId'] ?? '',  // ✅ CAMBIO: Buscar productID primero
       name: json['name'] ?? '',
       category: json['category'] ?? '',
       currentStock: json['currentStock'] ?? 0,
@@ -53,7 +53,7 @@ class Product {
 
   Map<String, dynamic> toJson() {
     return {
-      'productId': productId,
+      'productID': productId,  // ✅ CAMBIO: Enviar como productID (mayúscula)
       'name': name,
       'category': category,
       'currentStock': currentStock,

@@ -2,7 +2,7 @@ class Movement {
   final String movementId;
   final String productId;
   final String productName;
-  final String type; // "ENTRADA" o "SALIDA"
+  final String type;
   final int quantity;
   final DateTime timestamp;
   final String userId;
@@ -20,7 +20,6 @@ class Movement {
   bool get isEntry => type == 'ENTRADA';
   bool get isExit => type == 'SALIDA';
 
-  // Tiempo transcurrido formateado (ej: "Hace 5 min")
   String get timeAgo {
     final difference = DateTime.now().difference(timestamp);
 
@@ -39,8 +38,8 @@ class Movement {
 
   factory Movement.fromJson(Map<String, dynamic> json) {
     return Movement(
-      movementId: json['movementId'] ?? '',
-      productId: json['productId'] ?? '',
+      movementId: json['movementID'] ?? json['movementId'] ?? '',  // ✅ CAMBIO: Buscar ambos
+      productId: json['productID'] ?? json['productId'] ?? '',      // ✅ CAMBIO: Buscar ambos
       productName: json['productName'] ?? '',
       type: json['type'] ?? '',
       quantity: json['quantity'] ?? 0,
@@ -53,8 +52,8 @@ class Movement {
 
   Map<String, dynamic> toJson() {
     return {
-      'movementId': movementId,
-      'productId': productId,
+      'movementID': movementId,    // ✅ CAMBIO: Mayúscula
+      'productID': productId,      // ✅ CAMBIO: Mayúscula
       'productName': productName,
       'type': type,
       'quantity': quantity,
