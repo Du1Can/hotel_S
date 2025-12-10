@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../Models/products.dart';
 import '../Models/movement.dart';
-import 'auth_service.dart';
+import '../Services/auth_service.dart';
 
 class ApiService {
   // URL de API Gateway
-  static const String baseUrl = 'https://0eoh8ybjn0.execute-api.us-east-1.amazonaws.com/prod';
+  static const String baseUrl = 'https://0eoh8ybjn0.execute-api.us-east-1.amazonaws.com/again';
 
   static const bool useMockData = false;
 
@@ -15,14 +15,14 @@ class ApiService {
   // Obtener headers con token de autenticación
   Future<Map<String, String>> _getHeaders() async {
     final headers = {'Content-Type': 'application/json'};
-    /*
+
     if (!useMockData) {
       final token = await _authService.getAccessToken();
       if (token != null) {
-        headers['Authorization'] = 'Bearer $token';
+        headers['Authorization'] = token;  // Sin "Bearer"
       }
     }
-    */
+
     return headers;
   }
 
@@ -57,11 +57,20 @@ class ApiService {
 
     try {
       final headers = await _getHeaders();
+
+      // 🔍 DEBUG: Ver el token
+      print('🔑 Headers: $headers');
+      final token = await _authService.getAccessToken();
+      print('🔑 Token completo: ${token?.substring(0, 100)}...');
+
       final response = await http.post(
         Uri.parse('$baseUrl/products'),
         headers: headers,
         body: json.encode(product.toJson()),
       );
+
+      print('📊 Status Code: ${response.statusCode}');
+      print('📊 Response Body: ${response.body}');
 
       if (response.statusCode == 201) {
         return Product.fromJson(json.decode(response.body));
@@ -73,7 +82,6 @@ class ApiService {
       rethrow;
     }
   }
-
   // Obtener todos los productos
   Future<List<Product>> getAllProducts() async {
     if (useMockData) return _mockGetAllProducts();
