@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:hotel_sinahi/utils/themes/theme.dart';
+import 'Pages/ListaProducts.dart';
 import 'Pages/all_movements.dart';
 import 'Pages/profile.dart';
 import 'Pages/register.dart';
@@ -41,6 +42,7 @@ class MyApp extends StatelessWidget {
           '/new-product': (context) => const NewProductScreen(),
           '/low-stock': (context) => const LowStockScreen(),
           '/all-movements': (context) => const AllMovementsScreen(),
+          '/products-list': (context) => const ProductsListScreen(),
           '/profile': (context) => const ProfileScreen(),
         },
       ),

@@ -55,7 +55,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             child: IconButton(
               icon: Text(
-                'JD',
+                'DN',
                 style: context.textStyles.labelMedium?.copyWith(
                   color: AppColors.greenDark,
                   fontWeight: FontWeight.bold,
@@ -105,6 +105,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           value: '${provider.dashboardStats['totalProducts'] ?? 0}',
                           icon: Icons.inventory_2_outlined,
                           color: AppColors.greenDark,
+                          onTap: () {
+                              Navigator.of(context).pushNamed('/products-list');
+                              },
                         ),
                       ),
                       const SizedBox(width: 12),

@@ -14,8 +14,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userName = 'Juan Pérez';
-    final userEmail = 'juan.perez@hotelsinahi.com';
+    final userName = 'Dulce Niebla';
+    final userEmail = '21041279@itudurango.edu.mx';
     final userRole = 'Administrador';
 
     return Scaffold(
